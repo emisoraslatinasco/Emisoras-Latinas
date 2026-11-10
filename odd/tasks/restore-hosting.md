@@ -30,17 +30,40 @@ Strategy: ask-on-risk. Forecast: < 400 authored lines.
 - [ ] T2 Vercel one-time unblock request (owner action; draft text provided).
 - [ ] T3 Oracle Always Free VM provisioning scripts: Node, build, systemd, cloudflared tunnel (`ops/oracle/`). Owner creates the account.
 - [ ] T4 Cut-over: www -> tunnel on Oracle VM, remove maintenance Worker route, verify 200.
-- [ ] T5 Cloudflare Cache Rule for HTML (`/radio/*`, long edge TTL) + Tiered Cache.
-- [ ] T6 Bot Fight Mode / block abusive crawlers (keep search + GEO crawlers).
-- [ ] T7 `vercel.json` ignoreCommand to skip builds for docs/odd-only changes (Vercel fallback).
-- [ ] T8 Reduce per-page data-cache entries on station page (measure first).
-- [ ] T9 Gate genre/region URLs in sitemap, re-add gradually.
+- [x] T5 Cloudflare Cache Rule for HTML (`/radio/*`, long edge TTL) + Tiered Cache. Runbook only (route: delegated); `ops/cloudflare/README.md`, commit e7d41947. Not applied remotely.
+- [x] T6 Bot Fight Mode / block abusive crawlers (keep search + GEO crawlers). Runbook sections 3-4 in the same README (e7d41947); Bot Fight vs AI-crawler behavior is flagged as unverified.
+- [x] T7 `vercel.json` ignoreCommand to skip builds for docs/odd-only changes (Vercel fallback). Route: delegated. Commit 4f032b8c. Local check: docs-only HEAD (67c4ad81) -> exit 0 (skip); cc79eaca vs parent -> exit 1 (build).
+- [x] T8 Reduce per-page data-cache entries on station page (measure first). Route: delegated. Investigation only, NO code change (see Findings T8).
+- [x] T9 Gate genre/region URLs in sitemap, re-add gradually. Route: delegated. Commit 0b07fc75; `SITEMAP_INCLUDE_GENRE_REGION=true` re-enables (default off). tsc and eslint on the file clean.
 
 ## Acceptance criteria
 - www returns 503 + Retry-After while down (T1), then 200 from the new origin (T4).
 - Cloudflare serves cached HTML (`cf-cache-status: HIT`) for station pages on repeat GETs (T5).
 
+## Findings T8 (ISR / data-cache writes)
+- generateStaticParams: station page `[]`, genre `[]`, region `[]` (all with dynamicParams=true, generated on first
+  visit, not at build). Country page and `/todas` return the 33 country codes, so 66 pages are prebuilt each deploy;
+  that is small (not 22k).
+- Fetch cache entries per render: station page = 1 data-cache entry (`/stations/<slug>/full`, revalidate 30d, tag
+  `station-<slug>`). `generateMetadata` and the page issue the identical GET with identical options, so they share
+  one entry (Next memoizes identical GETs within a render and the data-cache key is URL+options). Not measured
+  empirically; based on code and Next behavior. So each first station visit = ~2 writes (page ISR + 1 fetch entry).
+- Country, genre, region and `/todas` pages call `loadStationsByCountry`: paginated 100 per request, each page is its
+  own data-cache entry (revalidate 6h), e.g. a 4.2k-station country = ~43 entries. An in-process Map cache dedupes
+  within one server instance only, so a cold instance or a deploy re-reads them. Country pages regenerate every 6h:
+  est. 22k/100 = ~220 chunk entries x 4/day x 30 = ~26k writes/month plus pages; about 2-3% of the 1.4M observed.
+- Conclusion: the 1.4M writes are dominated by station pages being first-rendered by crawlers (22k pages x ~2 writes
+  per full crawl, repeated because each deploy starts an empty cache), plus genre/region pages (thousands of new
+  URLs, each with the country's paginated entries). Not a per-page-entries problem, so no code change made.
+- Code left unchanged on purpose: raising the 6h revalidate of `getStationsByCountry` would cut ~20k writes/month
+  but delays freshness of country listings (the admin webhook only revalidates the country path, not the chunk
+  entries). Decision for the owner if still near the 200K limit after T7/T9 and Cloudflare.
+- Expected impact of what shipped: T9 removes the genre/region discovery surge; T7 removes docs-only deploys (each
+  one resets the ISR cache); Cloudflare HIT ratio (T5) prevents most repeat origin reads. Unverified until live.
+
 ## Progress
+- 2026-11-10: T5-T9 done by a delegated writer (commits e7d41947, 0b07fc75, 4f032b8c); verification: tsc clean,
+  eslint clean for the changed route (pre-existing unrelated errors in `radio/[country]/nosotros`).
 - 2026-11-10: T1 deployed and verified.
 - 2026-11-10: branch `ops/restore-hosting` created; feature document created.
 
