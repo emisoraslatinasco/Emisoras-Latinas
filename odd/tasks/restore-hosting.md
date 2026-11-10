@@ -29,7 +29,7 @@ Strategy: ask-on-risk. Forecast: < 400 authored lines.
 - [x] T1 Maintenance Worker: 503 + Retry-After on www (inline). Deployed 2026-11-10 to account Emisoraslatinasco (worker emisoras-maintenance, version c09fd108). Verified: www / and /radio/colombia -> 503 retry-after 3600; apex 301; api 200. Commit 2ecca483.
 - [x] T2 Vercel one-time courtesy unblock granted 2026-11-10: limits x3 for 30 days; a second overage means Pro only. Origin verified via --resolve 76.76.21.21: / 200 HIT, /radio/co 200 STALE, station 200 HIT, no set-cookie.
 - [ ] T3 Oracle Always Free VM provisioning scripts: Node, build, systemd, cloudflared tunnel (`ops/oracle/`). Owner creates the account.
-- [ ] T4 Cut-over: www -> tunnel on Oracle VM, remove maintenance Worker route, verify 200.
+- [x] T4 Cut-over 2026-11-10: origin stays on Vercel (unblocked); worker emisoras-maintenance deleted (code kept for rollback). Verified www 200, apex 301.
 - [x] T5 Cloudflare Cache Rule for HTML (`/radio/*`, long edge TTL) + Tiered Cache. Runbook only (route: delegated); `ops/cloudflare/README.md`, commit e7d41947. Not applied remotely.
 - [x] T6 Bot Fight Mode / block abusive crawlers (keep search + GEO crawlers). Runbook sections 3-4 in the same README (e7d41947); Bot Fight vs AI-crawler behavior is flagged as unverified.
 - [x] T7 `vercel.json` ignoreCommand to skip builds for docs/odd-only changes (Vercel fallback). Route: delegated. Commit 4f032b8c. Local check: docs-only HEAD (67c4ad81) -> exit 0 (skip); cc79eaca vs parent -> exit 1 (build).
