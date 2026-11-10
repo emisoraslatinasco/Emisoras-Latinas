@@ -26,7 +26,7 @@ Tasks here are infra/config; checks are build + HTTP probes. Disclosed, not inve
 Strategy: ask-on-risk. Forecast: < 400 authored lines.
 
 ## Tasks
-- [ ] T1 Maintenance Worker: 503 + Retry-After on www while origin is down (inline; code in `ops/maintenance-worker/`). Deploy pending owner Cloudflare access.
+- [x] T1 Maintenance Worker: 503 + Retry-After on www (inline). Deployed 2026-11-10 to account Emisoraslatinasco (worker emisoras-maintenance, version c09fd108). Verified: www / and /radio/colombia -> 503 retry-after 3600; apex 301; api 200. Commit 2ecca483.
 - [ ] T2 Vercel one-time unblock request (owner action; draft text provided).
 - [ ] T3 Oracle Always Free VM provisioning scripts: Node, build, systemd, cloudflared tunnel (`ops/oracle/`). Owner creates the account.
 - [ ] T4 Cut-over: www -> tunnel on Oracle VM, remove maintenance Worker route, verify 200.
@@ -41,7 +41,8 @@ Strategy: ask-on-risk. Forecast: < 400 authored lines.
 - Cloudflare serves cached HTML (`cf-cache-status: HIT`) for station pages on repeat GETs (T5).
 
 ## Progress
+- 2026-11-10: T1 deployed and verified.
 - 2026-11-10: branch `ops/restore-hosting` created; feature document created.
 
 ## Next step
-T1 code, then owner chooses how to deploy it to Cloudflare.
+T2 (owner sends unblock request) and T3 (owner creates Oracle Cloud Always Free account).
