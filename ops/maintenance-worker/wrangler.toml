@@ -1,0 +1,8 @@
+name = "emisoras-maintenance"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# Only the web hostname. api. and img. must keep working.
+routes = [
+  { pattern = "www.emisoraslatinas.online/*", zone_name = "emisoraslatinas.online" },
+]
