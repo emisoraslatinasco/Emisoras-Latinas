@@ -27,7 +27,7 @@ Strategy: ask-on-risk. Forecast: < 400 authored lines.
 
 ## Tasks
 - [x] T1 Maintenance Worker: 503 + Retry-After on www (inline). Deployed 2026-11-10 to account Emisoraslatinasco (worker emisoras-maintenance, version c09fd108). Verified: www / and /radio/colombia -> 503 retry-after 3600; apex 301; api 200. Commit 2ecca483.
-- [ ] T2 Vercel one-time unblock request (owner action; draft text provided).
+- [x] T2 Vercel one-time courtesy unblock granted 2026-11-10: limits x3 for 30 days; a second overage means Pro only. Origin verified via --resolve 76.76.21.21: / 200 HIT, /radio/co 200 STALE, station 200 HIT, no set-cookie.
 - [ ] T3 Oracle Always Free VM provisioning scripts: Node, build, systemd, cloudflared tunnel (`ops/oracle/`). Owner creates the account.
 - [ ] T4 Cut-over: www -> tunnel on Oracle VM, remove maintenance Worker route, verify 200.
 - [x] T5 Cloudflare Cache Rule for HTML (`/radio/*`, long edge TTL) + Tiered Cache. Runbook only (route: delegated); `ops/cloudflare/README.md`, commit e7d41947. Not applied remotely.
