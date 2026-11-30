@@ -36,7 +36,9 @@ ask-on-risk. Forecast about 700 authored lines (over 400: ask for the chain stra
 - [x] P1 Change detection and partial incremental render (delegated)
   - Evidence: RED 4 new suites failing (88 pass, 4 fail: modules missing), then GREEN 126/126 `npm run static:test`.
     Files: `lib/changes.mjs`, `lib/bust-preload.mjs`, `lib/api.mjs` (feed), `lib/run.mjs` (remoteBaseline, rerenderCountries, gone).
-- [ ] P2 S3 client, guarded publish, state pack (delegated)
+- [x] P2 S3 client, guarded publish, state pack (delegated)
+  - Evidence: RED 3 new suites failing (module missing; 126 pass, 3 fail), then GREEN 168/168 `npm run static:test`; `npx tsc --noEmit` clean.
+    SigV4 signer matches the AWS GET example vector (and the PUT one); the fake S3 server recomputes every signature itself.
 - [ ] P3 Workflow and docs (delegated)
 - [ ] P4 End-to-end rehearsal on Linux against a local S3 server (inline)
 - [ ] P5 Owner: token, push/merge, seed, first supervised run

@@ -76,7 +76,7 @@ export async function fakeSite({ countries = { gt: ['s1', 's2', 's3'] }, overrid
     }
     if (req.headers.rsc === '1') {
       res.writeHead(200, { 'content-type': 'text/x-component' });
-      return res.end(`0:${req.url}`);
+      return res.end(`0:${req.url}:${entry}`);
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(entry);
