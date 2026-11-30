@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "eslint",
+    "static:render": "node ops/static-site/render.mjs",
     "static:test": "node --test \"ops/static-site/**/*.test.mjs\""
   },
   "dependencies": {
