@@ -82,7 +82,7 @@ export function loadConfig({ argv, env = process.env }) {
   cfg.apiBase = trimSlash(env.PUBLISH_API_BASE || env.NEXT_PUBLIC_API_URL || DEFAULT_API);
   cfg.token = env.PUBLISH_TOKEN || [env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT].filter(Boolean).join('-') || Date.now().toString(36);
   cfg.maxUploads = positiveInt('MAX_UPLOADS', env.MAX_UPLOADS, 10000);
-  cfg.maxDeletes = positiveInt('MAX_DELETES', env.MAX_DELETES, 200);
+  cfg.maxDeletes = positiveInt('MAX_DELETES', env.MAX_DELETES, 40);
   cfg.concurrency = 8;
   cfg.githubOutput = env.GITHUB_OUTPUT || null;
   return cfg;

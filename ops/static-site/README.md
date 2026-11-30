@@ -251,7 +251,7 @@ npx wrangler deploy --config ops/static-site/wrangler.toml --dry-run
 
 Environment: `R2_ACCOUNT_ID` (or `R2_ENDPOINT`), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, optional `R2_BUCKET`
 (`emisoras-web`), `PUBLISH_API_BASE` (must equal the API base the build inlined), `PUBLISH_TOKEN`, `MAX_UPLOADS`
-(10000), `MAX_DELETES` (200), `GITHUB_OUTPUT`. `next start` never receives `R2_*` or `AWS_*` variables.
+(10000), `MAX_DELETES` (40), `GITHUB_OUTPUT`. `next start` never receives `R2_*` or `AWS_*` variables.
 
 Guards, all before the first write: the render must be `ok`; uploads <= `MAX_UPLOADS`; deletions <= `MAX_DELETES`;
 only keys `html`, `rsc`, `html/**`, `rsc/**`, `raw/**`, `meta/**` are written or deleted, plus
@@ -328,7 +328,7 @@ R2 has no object versioning and each publish overwrites the state manifest, so k
 - A new country, a Next upgrade or any code change needs the manual code release. A 1% render failure is tolerated; more
   fails the run. The guards (`MAX_UPLOADS`, `MAX_DELETES`, the feed at least 90% of the published stations) stop
   runaway runs; raise them only after reading the plan.
-- The workflow actions are pinned to major tags (`actions/checkout@v4`, `actions/setup-node@v4`), not to commit SHAs.
+- The workflow actions are pinned to the commit SHAs their `v4` tags pointed to on 2026-11-30; update them deliberately.
 
 ## Known gaps
 

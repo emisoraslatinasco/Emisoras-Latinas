@@ -42,5 +42,5 @@ ask-on-risk. Forecast about 700 authored lines (over 400: ask for the chain stra
 - [x] P3 Workflow and docs (delegated)
   - Evidence: RED `workflow.test.mjs` (workflow file missing, then 1 failing: package scripts), then GREEN; 181/181 `npm run static:test`, `npx tsc --noEmit` clean.
     Actions pinned to major tags (`@v4`): commit SHAs cannot be known offline; pin them before the first run.
-- [ ] P4 End-to-end rehearsal on Linux against a local S3 server (inline)
+- [x] P4 End-to-end rehearsal (inline). Linux container, real build and manifest, live API (reads only), signature-verifying fake S3: no change -> 0 writes in 8 s; changed + new + removed station in GT -> 18 uploads, 2 deletions, manifest last, 108 pages rendered, 748 stations carried, 76 s; dry run and MAX_UPLOADS guard -> 0 writes; second check -> no change; bad key -> 403 without leaking; 37/37 API requests carried the cache-busting token and no uploaded object contained it. Hardening: MAX_DELETES default 200 -> 40 (an API outage could look like gone pages), actions pinned by SHA. Not verified: real R2 S3 endpoint, GitHub runner, npm ci on Linux, next.config.ts on Linux (a .js copy was used), Node 22 on Linux (container has 24).
 - [ ] P5 Owner: token, push/merge, seed, first supervised run
