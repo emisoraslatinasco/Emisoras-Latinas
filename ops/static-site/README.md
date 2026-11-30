@@ -7,7 +7,7 @@ them with the Worker `emisoras-web`. Run everything from the repository root.
 
 | Path | Purpose |
 | --- | --- |
-| `worker.mjs`, `wrangler.toml` | Worker (R2 binding `PAGES`, static assets from `dist/assets`, workers.dev only, no routes) |
+| `worker.mjs`, `wrangler.toml` | Worker (R2 binding `PAGES`, static assets from `dist/assets`, route `www.emisoraslatinas.online/*`, workers.dev off) |
 | `render.mjs` | Crawler: `next start` -> `dist/pages` + manifest + upload lists |
 | `lib/` | Small modules shared by both (`paths.mjs` defines the R2 key layout) |
 | `test/` | `node --test` suites (`npm run static:test`) |

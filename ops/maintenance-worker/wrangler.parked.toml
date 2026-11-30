@@ -3,7 +3,7 @@ main = "worker.js"
 compatibility_date = "2026-10-01"
 
 # Standby configuration: frees www for emisoras-web while keeping this Worker deployed.
-# Rollback: deploy ops/static-site with no www route, then deploy wrangler.toml here.
+# Rollback: move the www route off emisoras-web, then deploy wrangler.toml here.
 routes = [
   { pattern = "www.emisoraslatinas.online/__maintenance", zone_name = "emisoraslatinas.online" },
 ]
