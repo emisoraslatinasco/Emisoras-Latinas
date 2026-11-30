@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { countries, CountryCode } from "@/data/stationsByCountry";
 
 const STORAGE_KEY = "emisoras_latinas_country";

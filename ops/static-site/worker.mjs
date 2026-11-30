@@ -115,7 +115,9 @@ async function handle(request, env) {
   const stored = obj.httpMetadata?.contentType;
   if (stored === REDIRECT_CONTENT_TYPE) {
     try {
-      const target = (await (obj.body ? new Response(obj.body).text() : obj.text?.() ?? '')).trim();
+      // HEAD and matched conditional reads carry no body, so read the target again.
+      const full = !isHead && obj.body ? obj : await env.PAGES.get(key);
+      const target = (full?.body ? await new Response(full.body).text() : '').trim();
       if (!isSafeRedirectTarget(target)) return unavailable();
       return new Response(null, { status: 308, headers: { location: target, 'cache-control': BROWSER_CACHE } });
     } catch {

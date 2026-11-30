@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/AppLink';
 import Image from 'next/image';
 import { countries, CountryCode } from '@/data/stationsByCountry';
 import { getI18nFromCountry } from '@/utils/translations';

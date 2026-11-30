@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, memo, useCallback, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { CountryCode } from "@/data/stationsByCountry";
 import { useCountries } from "@/hooks/useCountries";

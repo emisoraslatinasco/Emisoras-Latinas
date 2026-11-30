@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Footer } from "@/components/layout";
 import ContinueListeningBanner from "@/components/home/ContinueListeningBanner";
 import { countries } from "@/data/stationsByCountry";

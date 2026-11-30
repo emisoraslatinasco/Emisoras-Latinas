@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Chunk names are content hashes, so browsers may keep them forever.
+const HEADERS = '/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n';
+
 async function countFiles(dir) {
   let files = 0;
   let bytes = 0;
@@ -28,5 +31,7 @@ export async function copyAssets({ nextStatic, publicDir, outDir }) {
   await fs.promises.mkdir(outDir, { recursive: true });
   await fs.promises.cp(nextStatic, path.join(outDir, '_next', 'static'), { recursive: true, force: true });
   if (fs.existsSync(publicDir)) await fs.promises.cp(publicDir, outDir, { recursive: true, force: true });
-  return countFiles(outDir);
+  const total = await countFiles(outDir);
+  await fs.promises.writeFile(path.join(outDir, '_headers'), HEADERS);
+  return total;
 }
