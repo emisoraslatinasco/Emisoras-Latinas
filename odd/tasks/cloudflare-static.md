@@ -28,8 +28,8 @@ On (global config). Runner: `node --test` (built in; the repo has no other runne
 Strategy: ask-on-risk. Forecast: about 600 authored lines. Nothing is pushed without the owner's decision.
 
 ## Tasks
-- [ ] T1 Worker + routing tests (delegated)
-- [ ] T2 Renderer/crawler with manifest + tests (delegated)
+- [x] T1 Worker + routing tests (delegated) - commit 01da7b54. Evidence: 29 Worker/path tests green; `wrangler dev --local` with seeded local R2 answered home, country, station, RSC, `_rsc`, 204 prefetch, 404, 308 trailing slash, sitemap `?page`, llms, chunk (assets), encoded traversal, `/api/revalidate` 405/404, stored 308 redirect, ETag 304; `wrangler deploy --dry-run` OK. `wrangler dev` caught one defect (named exports break workerd), fixed with a regression test.
+- [x] T2 Renderer/crawler with manifest + tests (delegated) - commit a14e81a7. Evidence: 83 tests green (`npm run static:test`); `render.mjs --country=gt --limit=40` -> 116 pages, 0 failures, 226 objects in 6 lists, 4 API calls, `next start` stopped. Verification still pending for T3-T5: a full render has not been run.
 - [ ] T3 Local rehearsal with one small country in `wrangler dev`, browser check (inline)
 - [ ] T4 Bucket `emisoras-web`, workers.dev preview, CPU check (inline)
 - [ ] T5 Full render, upload, verification, cut-over, maintenance Worker removal (inline)
@@ -38,3 +38,14 @@ Strategy: ask-on-risk. Forecast: about 600 authored lines. Nothing is pushed wit
 ## Acceptance
 - Home, country, station, legal, sitemap, robots, llms: 200 with the right content-type. Unknown: 404. Apex: 301.
 - Client navigation works and audio keeps playing. No 1102 errors on preview.
+
+## Findings from T1/T2 (for T3-T6)
+- Node 22.23: `node --test ops/static-site` fails (directory is treated as a module). Use `npm run static:test` (glob).
+- Route declaration: T1 and T2 were written by one delegated writer (trigger: 2+ non-trivial files, mapping 4+ files).
+- Next 16 client: RSC miss must be a non-flight/non-ok response (`fetch-server-response.js` -> full navigation); prefetches
+  (`Next-Router-Prefetch`/`Next-Router-Segment-Prefetch`) answered 204 are cache misses (`segment-cache/cache.js`).
+  Each prefetch still invokes the Worker (Free plan: 100k/day). Consider `prefetch={false}` on station-card links later.
+- `/stations/slugs/all` (1.9 MB) was observed to be refetched on every sitemap render (probably Next 2 MB data-cache item limit; cause not
+  verified), so each sitemap render hits the backend. Sitemaps render one at a time; `<cc>-index` sitemaps are opt-in (`--sitemap-indexes`).
+- Genre/region pages are discovered from links in rendered HTML (GT sample: 37 genre + 17 region pages after 40 stations).
+- API usage so far: the real `next build` needs about 320 requests (it loads every country); full render estimate is in the README.
