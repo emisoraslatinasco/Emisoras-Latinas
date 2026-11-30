@@ -33,7 +33,9 @@ On (global config). Runner: `npm run static:test`.
 ask-on-risk. Forecast about 700 authored lines (over 400: ask for the chain strategy before any PR).
 
 ## Tasks
-- [ ] P1 Change detection and partial incremental render (delegated)
+- [x] P1 Change detection and partial incremental render (delegated)
+  - Evidence: RED 4 new suites failing (88 pass, 4 fail: modules missing), then GREEN 126/126 `npm run static:test`.
+    Files: `lib/changes.mjs`, `lib/bust-preload.mjs`, `lib/api.mjs` (feed), `lib/run.mjs` (remoteBaseline, rerenderCountries, gone).
 - [ ] P2 S3 client, guarded publish, state pack (delegated)
 - [ ] P3 Workflow and docs (delegated)
 - [ ] P4 End-to-end rehearsal on Linux against a local S3 server (inline)

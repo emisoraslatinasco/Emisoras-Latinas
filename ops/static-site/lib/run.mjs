@@ -7,6 +7,7 @@ import { createPool } from './pool.mjs';
 import { parseRequestPath, objectKey, parsePageParam, NOT_FOUND_KEY, REDIRECT_CONTENT_TYPE } from './paths.mjs';
 import { buildBasePlan, countriesFromSitemapIndex, sitemapPagesFromIndex, stationPath } from './urls.mjs';
 import { checkPage, evaluateRun } from './validate.mjs';
+import { sameInstant } from './changes.mjs';
 import { createHash } from 'node:crypto';
 
 const HTML_TYPE = 'text/html; charset=utf-8';
@@ -23,8 +24,14 @@ function readJson(file) {
 
 /**
  * Crawl the local Next server and stage every page under outDir.
- * Returns { ok, reasons, entries, report }. `ok` is false when thresholds are
+ * Returns { ok, reasons, entries, links, gone, failures, report }. `ok` is false when thresholds are
  * missed; the caller must not emit an upload list in that case.
+ *
+ * Remote publishing options (all default to the local behaviour when absent):
+ * - opts.remoteBaseline: Map key -> manifest entry of what is already published. It replaces the local
+ *   previous manifest and implies incremental; carried entries need no local page files and come out
+ *   `unchanged`. A link known from the baseline that now answers 404 is reported in `gone`, not failed.
+ * - opts.rerenderCountries: country codes whose stations are always rendered, never carried.
  */
 export async function runRender({ baseUrl, api, buildId, routesManifest, outDir, opts, log = console.log, sleep }) {
   const tmpDir = path.join(outDir, 'tmp');
@@ -51,12 +58,18 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
     fs.rmSync(failuresFile, { force: true });
   }
   const entries = mode === 'resume' ? await Manifest.load(manifestFile) : new Map();
-  const prev = opts.incremental ? await Manifest.load(prevFile) : new Map();
+  const remote = opts.remoteBaseline instanceof Map;
+  const incremental = Boolean(opts.incremental || remote);
+  const prev = remote ? opts.remoteBaseline : incremental ? await Manifest.load(prevFile) : new Map();
+  const rerender = new Set(opts.rerenderCountries ?? []);
+  const knownLinks = new Set(remote ? [...prev.values()].filter((e) => e.type === 'link').map((e) => e.path) : []);
+  const gone = [];
+  const failures = [];
   fs.writeFileSync(stateFile, JSON.stringify({ buildId, startedAt, complete: false, mode }));
 
   const manifest = new Manifest(manifestFile);
   await manifest.open();
-  const failures = fs.createWriteStream(failuresFile, { flags: 'a' });
+  const failureLog = fs.createWriteStream(failuresFile, { flags: 'a' });
 
   const stats = { attempted: 0, failed: 0, fatal: false, stationsOk: 0, carried: 0, skipped: 0 };
   const failureSample = [];
@@ -73,8 +86,9 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
   const fail = (target, reason, { status = 0, fatal = false } = {}) => {
     stats.failed++;
     if (fatal) stats.fatal = true;
+    failures.push({ path: target, reason, status });
     if (failureSample.length < 50) failureSample.push({ path: target, reason, status });
-    failures.write(`${JSON.stringify({ path: target, reason, status, fatal })}\n`);
+    failureLog.write(`${JSON.stringify({ path: target, reason, status, fatal })}\n`);
     log(`[fail] ${target}: ${reason}`);
   };
   const place = (tmpFile, key) => {
@@ -124,11 +138,11 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
       return;
     }
 
-    if (opts.incremental && task.updatedAt) {
+    if (incremental && task.updatedAt && !rerender.has(parsed.segments[1])) {
       const ph = prev.get(htmlKey);
       const pr = prev.get(rscKey);
-      const reusable = ph && pr && ph.updatedAt === task.updatedAt && ph.buildId === buildId && pr.buildId === buildId;
-      if (reusable && fs.existsSync(path.join(outDir, ph.file)) && fs.existsSync(path.join(outDir, pr.file))) {
+      const reusable = ph && pr && sameInstant(ph.updatedAt, task.updatedAt) && ph.buildId === buildId && pr.buildId === buildId;
+      if (reusable && (remote || (fs.existsSync(path.join(outDir, ph.file)) && fs.existsSync(path.join(outDir, pr.file))))) {
         await emit({ ...ph, carried: true });
         await emit({ ...pr, carried: true });
         stats.carried++;
@@ -146,6 +160,11 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
       const sha256 = createHash('sha256').update(html.location).digest('hex');
       const rel = place(file, htmlKey);
       await emit({ ...meta(htmlKey, REDIRECT_CONTENT_TYPE, { sha256, size: html.location.length }), file: rel, url: task.path, status: html.status, updatedAt: task.updatedAt ?? null });
+      return;
+    }
+    if (!html.ok && html.status === 404 && task.known) {
+      gone.push({ path: task.path, keys: [htmlKey, rscKey] });
+      log(`[gone] ${task.path}`);
       return;
     }
     if (!html.ok) return fail(task.path, html.reason, { status: html.status, fatal: html.localhostLeak });
@@ -289,7 +308,7 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
 
   while (linkQueue.length || extraRaw.length) {
     const batch = [
-      ...linkQueue.splice(0).map((p) => ({ path: p, kind: 'page', expected: {} })),
+      ...linkQueue.splice(0).map((p) => ({ path: p, kind: 'page', expected: {}, known: knownLinks.has(p) })),
       ...extraRaw.splice(0),
     ];
     const sitemaps = batch.filter(isSitemap);
@@ -301,9 +320,9 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
 
   async function finish(extraReasons) {
     await manifest.close();
-    await new Promise((resolve) => failures.end(resolve));
+    await new Promise((resolve) => failureLog.end(resolve));
     const list = [...entries.values()].filter((e) => e.type !== 'link');
-    if (opts.incremental) {
+    if (incremental) {
       for (const e of list) {
         const p = prev.get(e.key);
         e.unchanged = Boolean(p && p.sha256 === e.sha256 && p.contentType === e.contentType);
@@ -316,6 +335,8 @@ export async function runRender({ baseUrl, api, buildId, routesManifest, outDir,
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
     fs.writeFileSync(stateFile, JSON.stringify({ buildId, startedAt, complete: ok, mode, finishedAt: report.finishedAt }));
     for (const f of fs.readdirSync(tmpDir)) fs.rmSync(path.join(tmpDir, f), { force: true });
-    return { ok, reasons, entries: list, report };
+    const goneKeys = new Set(gone.map((g) => `link:${g.path}`));
+    const links = [...entries.values()].filter((e) => e.type === 'link' && !goneKeys.has(e.key));
+    return { ok, reasons, entries: list, links, gone, failures, report };
   }
 }

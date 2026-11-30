@@ -9,7 +9,7 @@ them with the Worker `emisoras-web`. Run everything from the repository root.
 | --- | --- |
 | `worker.mjs`, `wrangler.toml` | Worker (R2 binding `PAGES`, static assets from `dist/assets`, route `www.emisoraslatinas.online/*`, workers.dev off) |
 | `render.mjs` | Crawler: `next start` -> `dist/pages` + manifest + upload lists |
-| `lib/` | Small modules shared by both (`paths.mjs` defines the R2 key layout) |
+| `lib/` | Small modules shared by both (`paths.mjs` defines the R2 key layout; `changes.mjs`, `bust-preload.mjs` serve the daily publish) |
 | `test/` | `node --test` suites (`npm run static:test`) |
 
 ## Render
@@ -85,6 +85,27 @@ npx wrangler deploy --config ops/static-site/wrangler.toml --dry-run
 - Query strings are ignored for html (`?page`, `?q`, `?categories` are client side); `?page=N` on
   sitemaps maps to its own key; invalid values are 404.
 - Cache-Control `public, max-age=300, must-revalidate` plus ETag/304. R2 errors: 503, `Retry-After`, `no-store`.
+
+## Change detection and partial renders (building blocks of the daily publish)
+
+- `lib/changes.mjs`: pure diff of the API slug feed (`/stations/slugs/all`: slug, country code, updatedAt) against
+  the published manifest. A published station is a manifest entry `html/radio/<cc>/<slug>` with a non-null
+  `updatedAt`. Instants are compared with `Date.parse`, so `...Z` and `...000+00:00` are equal. It returns
+  added, changed and removed stations and the affected countries (removed stations affect their country).
+  It throws for a feed that is not an array, has a malformed or duplicated item, or has fewer than 90% of the
+  published stations.
+- `lib/api.mjs`: `fetchSlugFeed` downloads the feed with `_pub=<token>` (an unknown query parameter bypasses the
+  24 h edge cache), and `createFeedApi(feed)` exposes the same `countryPage/countryStations/totalStations`
+  interface as the live client, so a render does not walk the heavy country listings.
+- `lib/run.mjs` options for remote publishing (defaults unchanged): `remoteBaseline` (a Map of the published
+  manifest) lets `incremental` carry unchanged stations although no page files exist locally; carried entries
+  come out `unchanged` and are not listed for upload. With it, a link known from the baseline that now answers
+  404 is reported in `result.gone` and is not a failure; a 404 on a newly discovered link still fails.
+  `rerenderCountries` forces the stations of those countries to be rendered instead of carried.
+  The result also carries `links` (link entries to keep) and `failures` (every failed path).
+- `lib/bust-preload.mjs`: `NODE_OPTIONS=--import=<file URL>` preload for `next start`. With `PUBLISH_API_BASE` and
+  `PUBLISH_TOKEN` set it appends `_pub=<token>` to GET requests under that base (other hosts and methods are never
+  touched). It wraps `fetch` before Next patches it, so Next's data cache keys keep the original URL.
 
 ## Known gaps
 
