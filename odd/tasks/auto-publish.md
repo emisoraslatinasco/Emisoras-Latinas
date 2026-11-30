@@ -39,6 +39,8 @@ ask-on-risk. Forecast about 700 authored lines (over 400: ask for the chain stra
 - [x] P2 S3 client, guarded publish, state pack (delegated)
   - Evidence: RED 3 new suites failing (module missing; 126 pass, 3 fail), then GREEN 168/168 `npm run static:test`; `npx tsc --noEmit` clean.
     SigV4 signer matches the AWS GET example vector (and the PUT one); the fake S3 server recomputes every signature itself.
-- [ ] P3 Workflow and docs (delegated)
+- [x] P3 Workflow and docs (delegated)
+  - Evidence: RED `workflow.test.mjs` (workflow file missing, then 1 failing: package scripts), then GREEN; 181/181 `npm run static:test`, `npx tsc --noEmit` clean.
+    Actions pinned to major tags (`@v4`): commit SHAs cannot be known offline; pin them before the first run.
 - [ ] P4 End-to-end rehearsal on Linux against a local S3 server (inline)
 - [ ] P5 Owner: token, push/merge, seed, first supervised run

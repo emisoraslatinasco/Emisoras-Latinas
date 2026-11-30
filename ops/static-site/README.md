@@ -259,6 +259,77 @@ only keys `html`, `rsc`, `html/**`, `rsc/**`, `raw/**`, `meta/**` are written or
 A station that fails inside the tolerated 1% keeps its OLD manifest entry (retried next time); a new station that
 fails is not recorded. Any failed upload or delete aborts before the manifest write.
 
+## Automatic publishing (GitHub Actions)
+
+`.github/workflows/publish-site.yml` republishes admin edits once a day without the owner's PC. It starts only from
+the schedule (08:17 UTC) and from a manual dispatch, only on `master`, in the `static-site` environment, with
+`contents: read` and a 60 minute limit. Runs queue (no cancel). A test (`test/workflow.test.mjs`) asserts these properties.
+
+### How it works
+
+1. **Detect** (`publish.mjs check`, no `npm ci`): download `state/manifest.jsonl.gz`, fetch `/stations/slugs/all?_pub=<token>`
+   (about 2 MB, bypasses the 24 h edge cache), diff by `updatedAt`. No difference: the job ends here
+   (`changed=false`) and the later steps are skipped.
+2. **Render** (`publish.mjs run`, after `npm ci --ignore-scripts`): restore the build stored in `state/build.tgz` (the
+   installed Next version must equal the build's), start `next start` with the cache-busting preload and render the
+   affected countries plus the global pages. Unchanged stations are carried from the manifest, not re-rendered.
+3. **Publish**: guards, then upload the delta, delete removed stations and gone pages, and write the manifest LAST.
+   A failed run changes nothing that is published and is retried the next day.
+4. The job summary shows counts only.
+
+Dispatch inputs: `countries` (e.g. `gt,co`: re-render those countries completely even if nothing changed; there is no
+force-all) and `dry_run` (default true: everything except the R2 writes; scheduled runs are never dry). Credentials are
+passed to the `check` and `Publish` steps only, never to `npm ci`, and `next start` does not receive them.
+
+### Owner setup (once)
+
+1. Cloudflare dashboard, R2, Manage API tokens: create a token with permission **Object Read & Write** scoped to the
+   bucket `emisoras-web` only. It cannot touch Workers or `emisoras-logos`. Keep the Access Key ID and Secret Access Key.
+2. GitHub, Settings, Environments: create `static-site`; restrict deployment branches to `master`.
+   Add the environment secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, and the variable `R2_ACCOUNT_ID`
+   (optional variables: `R2_BUCKET`, `PUBLISH_API_BASE`, `MAX_UPLOADS`, `MAX_DELETES`).
+   The repository is public: never print secrets, and do not add steps that upload `dist/publish` as an artifact.
+3. Seed the state (below), merge to `master`, then run the workflow by hand with `dry_run` true and read the summary
+   before the first real run.
+
+### Code release procedure (and re-seeding the state)
+
+A code release (any change that alters the rendered HTML, a Next or dependency upgrade, a new country) is manual,
+because the stored build, the installed Next and the published pages must all come from the same build:
+
+1. Disable the workflow (Actions, Disable workflow) so no daily run sees a half-seeded state.
+2. `npm ci`, `NEXT_PUBLIC_API_URL=https://api.emisoraslatinas.online/api npx next build`, `npm run static:render`, upload
+   the lists, deploy the Worker (sections above).
+3. `npm run static:pack-state -- --manifest=dist/manifest.jsonl`, then upload the two files to the bucket, build first and
+   manifest last:
+   `npx wrangler r2 object put emisoras-web/state/build.tgz --file dist/state/build.tgz --content-type application/gzip --remote`
+   `npx wrangler r2 object put emisoras-web/state/manifest.jsonl.gz --file dist/state/manifest.jsonl.gz --content-type application/gzip --remote`
+   The manifest must be the one of the render whose pages are fully uploaded.
+4. Re-enable the workflow and dispatch it once with `dry_run` true.
+
+### Rollback
+
+R2 has no object versioning and each publish overwrites the state manifest, so keep the `dist/` of the last full render.
+- One bad station: fix it in the admin (this bumps `updatedAt`); the next run republishes it. To republish a whole
+  country without waiting, dispatch with `countries=<cc>` and `dry_run` false.
+- A bad publish or a bad code release: disable the workflow, then redo the code release procedure from the last good
+  build (full render, upload, Worker deploy, re-seed). Worker rollbacks use `wrangler rollback`.
+- Stop the automation at any time by disabling the workflow; the site keeps serving what is in R2.
+
+### Limits
+
+- GitHub disables scheduled workflows in a public repository after 60 days without repository activity. Re-enable it in the
+  Actions tab (or push a commit). The schedule can also start late under load.
+- Detection is by `updatedAt`. Edits that do not bump it (raw SQL, bulk scripts, country texts) are invisible: dispatch
+  with `countries` for the affected countries.
+- Related-station blocks of unchanged stations can lag until their own `updatedAt` changes (same as `--incremental`).
+- Genre and region pages are refreshed only for affected countries; a link known from the manifest that now answers 404 is
+  deleted (`gone`), any other failure stops the run.
+- A new country, a Next upgrade or any code change needs the manual code release. A 1% render failure is tolerated; more
+  fails the run. The guards (`MAX_UPLOADS`, `MAX_DELETES`, the feed at least 90% of the published stations) stop
+  runaway runs; raise them only after reading the plan.
+- The workflow actions are pinned to major tags (`actions/checkout@v4`, `actions/setup-node@v4`), not to commit SHAs.
+
 ## Known gaps
 
 - `public/` files (`robots.txt`, `ads.txt`, flags, logos) are served by static assets, not R2.
