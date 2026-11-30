@@ -73,6 +73,11 @@ async function handle(request, env) {
   const isHead = method === 'HEAD';
 
   const url = new URL(request.url);
+  // Local rehearsal runs on http, so only the public host is upgraded.
+  if (url.protocol === 'http:' && url.hostname === 'www.emisoraslatinas.online') {
+    url.protocol = 'https:';
+    return new Response(null, { status: 301, headers: { location: url.href, 'cache-control': 'public, max-age=3600' } });
+  }
   const parsed = parseRequestPath(url.pathname);
   if (!parsed.ok) return plain(404, 'Not found');
   const { segments } = parsed;

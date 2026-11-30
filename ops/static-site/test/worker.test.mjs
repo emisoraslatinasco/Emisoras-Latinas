@@ -233,3 +233,11 @@ test('raw routes never get the RSC treatment', async () => {
   assert.equal(res.status, 200);
   assert.equal(bucket.calls[0][1], 'raw/llms.txt');
 });
+
+test('plain http on the public host redirects to https without reading R2', async () => {
+  const PAGES = fakeBucket({});
+  const res = await worker.fetch(new Request('http://www.emisoraslatinas.online/radio/co?page=2'), { PAGES });
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), 'https://www.emisoraslatinas.online/radio/co?page=2');
+  assert.deepEqual(PAGES.calls, []);
+});
