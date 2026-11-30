@@ -6,7 +6,11 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "eslint"
+    "lint": "eslint",
+    "static:render": "node ops/static-site/render.mjs",
+    "static:publish": "node ops/static-site/publish.mjs",
+    "static:pack-state": "node ops/static-site/pack-state.mjs",
+    "static:test": "node --test \"ops/static-site/**/*.test.mjs\""
   },
   "dependencies": {
     "@heroui/react": "^2.6.11",

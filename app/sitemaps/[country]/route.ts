@@ -26,6 +26,14 @@ const MAX_URLS_PER_SITEMAP = 50000;
 // Genre pages with fewer active stations are thin content and stay out.
 const MIN_STATIONS_PER_GENRE = 3;
 
+// Genre and region URLs are opt-in: listing thousands of new ISR pages at once
+// makes crawlers hit them all, and each first render is an ISR write on Vercel
+// Hobby. Set SITEMAP_INCLUDE_GENRE_REGION=true to list them again (ideally
+// after the CDN cache is warm). The pages themselves keep working either way.
+function includeGenreRegion(): boolean {
+  return process.env.SITEMAP_INCLUDE_GENRE_REGION === "true";
+}
+
 interface GenreSitemapEntry {
   slug: string;
   lastmod?: string;
@@ -315,6 +323,7 @@ async function genreEntriesFor(
   code: CountryCode,
   stations: Array<{ slug: string; updatedAt?: string }>,
 ): Promise<GenreSitemapEntry[]> {
+  if (!includeGenreRegion()) return [];
   try {
     return await buildGenreEntries(
       code,
@@ -331,6 +340,7 @@ async function regionEntriesFor(
   code: CountryCode,
   stations: Array<{ slug: string; updatedAt?: string }>,
 ): Promise<GenreSitemapEntry[]> {
+  if (!includeGenreRegion()) return [];
   try {
     return await buildRegionEntries(
       code,

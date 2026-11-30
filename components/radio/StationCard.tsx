@@ -3,7 +3,7 @@
 import { memo, useState, useCallback } from 'react';
 import { StationByCountry, CountryCode } from '@/data/stationsByCountry';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/ui/AppLink';
 
 // Imagen por defecto local (no depende del backend)
 const DEFAULT_RADIO_IMAGE = '/logos_general/antena.png';

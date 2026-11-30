@@ -7,7 +7,7 @@ import {
 } from "@/data/stationsByCountry";
 import PaginatedStationGrid from "@/components/radio/PaginatedStationGrid";
 import { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import DynamicHeader from "@/components/home/DynamicHeader";
 import { Footer } from "@/components/layout";
 import { notFound } from "next/navigation";

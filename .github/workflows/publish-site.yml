@@ -1,0 +1,74 @@
+# Daily republish of admin edits to www (see ops/static-site/README.md, "Automatic publishing").
+# Only the schedule and a manual dispatch start it: never push or pull_request.
+name: Publish site
+
+on:
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: 'Force a re-render of these countries (comma separated two-letter codes, e.g. gt,co). Leave empty for normal change detection.'
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        description: 'Render and report, but write nothing to R2'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: static-site
+    env:
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      PUBLISH_API_BASE: ${{ vars.PUBLISH_API_BASE }}
+      MAX_UPLOADS: ${{ vars.MAX_UPLOADS }}
+      MAX_DELETES: ${{ vars.MAX_DELETES }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Detect changes
+        id: check
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          FORCE_COUNTRIES: ${{ inputs.countries }}
+        run: node ops/static-site/publish.mjs check --force-countries="$FORCE_COUNTRIES"
+      - name: Install dependencies
+        if: steps.check.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+      - name: Publish
+        if: steps.check.outputs.changed == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node ops/static-site/publish.mjs run --dry-run
+          else
+            node ops/static-site/publish.mjs run
+          fi
+      - name: Summary
+        if: always()
+        run: node ops/static-site/publish.mjs summary >> "$GITHUB_STEP_SUMMARY"

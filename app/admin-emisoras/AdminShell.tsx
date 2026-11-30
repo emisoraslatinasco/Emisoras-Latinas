@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/AppLink';
 import { AdminAPI } from '@/lib/api-admin';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

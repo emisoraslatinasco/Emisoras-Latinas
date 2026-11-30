@@ -1,0 +1,23 @@
+# Worker that serves the pre-rendered site from R2.
+# Paths are relative to this file. Deploy from the repo root with:
+#   npx wrangler deploy --config ops/static-site/wrangler.toml
+name = "emisoras-web"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+# Serves the public site. workers.dev stays off so the pages are not reachable
+# under a second hostname. Only the web hostname is routed: api. and img. are not.
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "www.emisoraslatinas.online/*", zone_name = "emisoraslatinas.online" },
+]
+
+[[r2_buckets]]
+binding = "PAGES"
+bucket_name = "emisoras-web"
+
+# /_next/static and public/ are copied here by render.mjs. Assets are matched
+# before the Worker runs (no run_worker_first), so they cost no invocations.
+[assets]
+directory = "../../dist/assets"

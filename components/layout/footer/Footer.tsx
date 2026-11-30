@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/AppLink';
 import Image from 'next/image';
 import { useI18n } from '@/utils/useI18n';
 import { slugify } from '@/utils/genreSlug';

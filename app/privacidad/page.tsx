@@ -1,5 +1,5 @@
 import { Footer } from "@/components/layout";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 
 export const metadata = {

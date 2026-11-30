@@ -1,5 +1,5 @@
 import { Footer } from "@/components/layout";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { getI18nFromCountry } from "@/utils/translations";
 import { countries, CountryCode } from "@/data/stationsByCountry";

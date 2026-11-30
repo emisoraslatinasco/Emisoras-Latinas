@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/AppLink';
 import { usePathname } from 'next/navigation';
 
 const COOKIE_CONSENT_KEY = 'emisoras_latinas_cookie_consent';
