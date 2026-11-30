@@ -58,3 +58,9 @@ search-missing-logos.js
 
 # Scripts de enriquecimiento (no se envían a GitHub)
 /scripts/
+
+# static site render output (ops/static-site)
+/dist/
+
+# wrangler local state
+.wrangler/
