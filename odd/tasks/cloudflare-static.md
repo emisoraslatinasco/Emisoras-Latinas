@@ -32,12 +32,12 @@ Strategy: ask-on-risk. Forecast: about 600 authored lines. Nothing is pushed wit
 - [x] T2 Renderer/crawler with manifest + tests (delegated) - commit a14e81a7. Evidence: 83 tests green (`npm run static:test`); `render.mjs --country=gt --limit=40` -> 116 pages, 0 failures, 226 objects in 6 lists, 4 API calls, `next start` stopped. Verification still pending for T3-T5: a full render has not been run.
 - [x] T3 Local rehearsal (inline). Evidence: local routes correct; client navigation stayed in the same document, no JS errors, a real stream played 16 s. Audio stops when leaving a station by existing design (`IntegratedPlayer.tsx:42-47`).
 - [x] T4 Bucket, preview, CPU check (inline). Evidence: CPU p50 0 / p95 1 / max 2 ms over 51 captured of 180 requests (partial sample), 180/180 expected codes. Hardening found in review: commit 81bfc7c9.
-- [ ] T5 Upload and cut-over (inline) - commit 9f0c67e2. Full render: 24,500 pages, 22,296 stations, 0 failures, 33 countries.
+- [x] T5 Upload and cut-over (inline) - commit 9f0c67e2. Full render: 24,500 pages, 22,296 stations, 0 failures, 33 countries.
   - 2026-11-30 00:08 local: all 24,500 non-RSC objects uploaded; 399 objects covering 33 countries byte-identical on preview and again on www; `www.emisoraslatinas.online/*` moved to `emisoras-web`; workers.dev disabled (404).
   - Regression found after cut-over: `http://www` answered 200 (no HTTPS redirect). RED 1 failing, GREEN 88/88, redeployed, 301 verified.
   - `emisoras-maintenance` was NOT deleted: parked on `/__maintenance` (`wrangler.parked.toml`) as rollback. Deleting it is the owner's decision.
   - Rollback: move the www route off `emisoras-web`, then deploy `ops/maintenance-worker/wrangler.toml` (wrangler refuses a route owned by another Worker).
-  - Pending: RSC upload (24,462 objects); until it finishes, missing payloads fall back to full page loads.
+  - Upload finished 2026-11-30 02:06 local: 48,962/48,962 keys, 3 retries recovered. Final check on www: 207 RSC payloads and 267 other objects byte-identical, browser navigation and playback OK. Not verified: admin login on the new site. Engram mirror pending (ambiguous project).
 - [ ] T6 Backend republish flow after admin edits
 
 ## Acceptance
